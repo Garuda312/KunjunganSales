@@ -66,10 +66,12 @@
     <div class="info-row"><span>Jam Masuk</span><b id="av_masuk">-</b></div>
     <div class="info-row"><span>Durasi</span><b id="av_durasi">-</b></div>
     <div class="info-row"><span>Total Order</span><b id="av_order">Rp 0</b></div>
+    <div id="av_orderList" style="font-size:12px;color:#444;margin-top:8px;line-height:1.5;"></div>
     <div class="divider"></div>
-    <button class="btn-green" onclick="showOrderForm()">🛒 Input Orderan</button>
-    <button class="btn-red" onclick="selesaiKunjungan()" style="margin-top:16px;">✅ SELESAI & KIRIM KE KANTOR  </button>
+    <button class="btn-green" id="btnOrderAction" onclick="showOrderForm()">🛒 Input / Edit Orderan</button>
+    <button class="btn-red" onclick="selesaiKunjungan()" style="margin-top:16px;">✅ SELESAI & KIRIM KE KANTOR</button>
   </div>
+
   <div class="card" id="checkinCard">
     <h2>🟢 Check-in Kunjungan Toko</h2>
     <label>🏪 Pilih Nama Toko</label>
@@ -80,7 +82,7 @@
       <button class="btn-gray btn-sm" onclick="getGPS()">📍 Ambil GPS & Deteksi</button>
       <button class="btn-orange btn-sm" onclick="pakaiTokoManual()">✏️ Ambil GPS Manual</button>
     </div>
-    <label>📸 Foto Selfie di Toko (wajib) </label>
+    <label>📸 Foto Selfie di Toko (opsional) </label>
     <button class="btn-gray" onclick="openCamera()" id="btnOpenCam">📷 Buka Kamera</button>
     <video id="video" autoplay playsinline class="hidden"></video>
     <canvas id="canvas" class="hidden"></canvas>
@@ -95,17 +97,19 @@
     <input type="text" id="ci_jam" readonly>
     <button class="btn-primary" style="padding:20px;font-size:17px;" onclick="checkIn()">✅ SIMPAN CHECK-IN ✅</button>
   </div>
+
   <div class="card hidden" id="orderCard">
-    <h2>🛒 Input Orderan</h2>
+    <h2>🛒 Input / Edit Orderan</h2>
     <div id="productList"></div>
     <button class="btn-gray btn-sm" onclick="addProductRow()">+ Tambah Produk</button>
     <div class="divider"></div>
     <div class="info-row"><span>Total Order</span><b id="orderTotal">Rp 0</b></div>
-    <button class="btn-green" onclick="saveOrder()">💾 Simpan Orderan</button>
-    <button class="btn-gray" onclick="hideForms()">⬅ Kembali</button>
+    <button class="btn-green" onclick="saveOrder()">💾 Simpan Perubahan Order</button>
+    <button class="btn-gray" onclick="hideForms()">⬅ Batal & Kembali</button>
   </div>
 </div>
 <div class="toast" id="toast"></div>
+
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbyzfSDiAWzg3eKLyj4Ly3dzghracRLKssnHYBiXf8HBBw1R0YpNraa--Eg9qpCtEdctPQ/exec';
 const NOMOR_WA_ADMIN = '6289657160578';
@@ -158,7 +162,7 @@ function loadJadwalSales() {
             </div>
             <div>
               ${isDone 
-                ? `<a href="${item.fotoUrl}" target="_blank" style="font-size:12px;color:#0a8f4d;font-weight:bold;text-decoration:none;">📸 Lihat Bukti</a>` 
+                ? (item.fotoUrl && item.fotoUrl !== '-' ? `<a href="${item.fotoUrl}" target="_blank" style="font-size:12px;color:#0a8f4d;font-weight:bold;text-decoration:none;">📸 Lihat Bukti</a>` : `<span style="font-size:12px;color:#0a8f4d;font-weight:bold;">✔ Terkirim</span>`)
                 : `<button class="btn-primary btn-sm" onclick="pilihDariJadwal('${item.toko.replace(/'/g, "\\'")}')">Pilih</button>`}
             </div>
           `;
@@ -241,7 +245,6 @@ function loadDaftarToko() {
   script.src = API_URL + '?callback=terimaDataToko&t=' + new Date().getTime();
   document.body.appendChild(script);
 }
-
 function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 3000); }
 function nowStr(){ return new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}); }
 function todayStr(){ return new Date().toISOString().slice(0,10); }
@@ -375,13 +378,12 @@ function closeCamera(){
   document.getElementById('camControls').classList.add('hidden');
   document.getElementById('btnOpenCam').classList.remove('hidden');
 }
-
 function checkIn(){
   const sales = document.getElementById('pilihSales').value;
   if(!sales){ toast('⚠️ Pilih nama sales di bagian atas'); return; }
   const toko = document.getElementById('ci_toko').value;
   if(!toko){ toast('⚠️ Pilih nama toko'); return; }
-  if(!selfieData){ toast('⚠️ Foto selfie wajib'); return; }
+  
   currentVisit = { 
     sales: sales,
     tanggal: todayStr(), 
@@ -391,7 +393,7 @@ function checkIn(){
     lng: lngData,
     alamat: alamatData,
     jamMasuk: nowStr(), 
-    selfie: selfieData 
+    selfie: selfieData || '' 
   };
   orders = []; selfieData = null; latData = ''; lngData = ''; alamatData = '-';
   document.getElementById('jadwalCard').classList.add('hidden');
@@ -400,6 +402,7 @@ function checkIn(){
   document.getElementById('av_toko').textContent = currentVisit.toko;
   document.getElementById('av_masuk').textContent = currentVisit.jamMasuk;
   document.getElementById('av_order').textContent = 'Rp 0';
+  document.getElementById('av_orderList').innerHTML = '';
   document.getElementById('ci_lokasi').value = '';
   document.getElementById('selfiePreview').classList.add('hidden');
   toast('✅ Check-in berhasil');
@@ -409,8 +412,13 @@ function showOrderForm(){
   document.getElementById('orderCard').classList.remove('hidden');
   document.getElementById('activeVisitCard').classList.add('hidden');
   document.getElementById('productList').innerHTML = '';
-  document.getElementById('orderTotal').textContent = 'Rp 0';
-  addProductRow();
+  
+  if (orders.length > 0) {
+    orders.forEach(item => addProductRow(item));
+  } else {
+    addProductRow();
+  }
+  calcTotal();
 }
 
 function hideForms(){
@@ -418,29 +426,61 @@ function hideForms(){
   document.getElementById('activeVisitCard').classList.remove('hidden');
 }
 
-function addProductRow(){
-  const div = document.createElement('div'); div.className = 'product-row';
-  div.innerHTML = '<input placeholder="Produk" class="p-nama"><input type="number" placeholder="Qty" class="p-qty" min="1" value="1" oninput="calcTotal()"><select class="p-satuan"><option value="Krg">Krg</option><option value="Jrg">Jrg</option><option value="Bal">Bal</option><option value="Dus">Dus</option><option value="Kg">Kg</option></select><input type="number" placeholder="Harga" class="p-harga" min="0" value="0" oninput="calcTotal()"><button class="btn-red btn-sm" onclick="this.parentElement.remove();calcTotal()">✖</button>';
+function addProductRow(item = null){
+  const div = document.createElement('div');
+  div.className = 'product-row';
+  const namaVal = item ? item.nama.replace(/"/g, '&quot;') : '';
+  const qtyVal = item ? item.qty : 1;
+  const satVal = item ? item.satuan : 'Krg';
+  const hargaVal = item ? item.harga : 0;
+
+  div.innerHTML = `<input placeholder="Produk" class="p-nama" value="${namaVal}">
+    <input type="number" placeholder="Qty" class="p-qty" min="1" value="${qtyVal}" oninput="calcTotal()">
+    <select class="p-satuan">
+      <option value="Krg" ${satVal === 'Krg' ? 'selected' : ''}>Krg</option>
+      <option value="Jrg" ${satVal === 'Jrg' ? 'selected' : ''}>Jrg</option>
+      <option value="Bal" ${satVal === 'Bal' ? 'selected' : ''}>Bal</option>
+      <option value="Dus" ${satVal === 'Dus' ? 'selected' : ''}>Dus</option>
+      <option value="Kg" ${satVal === 'Kg' ? 'selected' : ''}>Kg</option>
+    </select>
+    <input type="number" placeholder="Harga" class="p-harga" min="0" value="${hargaVal}" oninput="calcTotal()">
+    <button class="btn-red btn-sm" onclick="this.parentElement.remove();calcTotal()">✖</button>`;
   document.getElementById('productList').appendChild(div);
 }
 
 function calcTotal(){
   let total = 0;
-  document.querySelectorAll('.product-row').forEach(r => { total += (+r.querySelector('.p-qty').value || 0) * (+r.querySelector('.p-harga').value || 0); });
+  document.querySelectorAll('.product-row').forEach(r => { 
+    total += (+r.querySelector('.p-qty').value || 0) * (+r.querySelector('.p-harga').value || 0); 
+  });
   document.getElementById('orderTotal').textContent = rupiah(total);
 }
 
 function saveOrder(){
   const items = [];
   document.querySelectorAll('.product-row').forEach(r => {
-    const nama = r.querySelector('.p-nama').value.trim(), qty = +r.querySelector('.p-qty').value || 0, satuan = r.querySelector('.p-satuan').value, harga = +r.querySelector('.p-harga').value || 0;
+    const nama = r.querySelector('.p-nama').value.trim();
+    const qty = +r.querySelector('.p-qty').value || 0;
+    const satuan = r.querySelector('.p-satuan').value;
+    const harga = +r.querySelector('.p-harga').value || 0;
     if(nama && qty > 0) items.push({nama, qty, satuan, harga, subtotal: qty * harga});
   });
-  if(!items.length){ toast('⚠️ Tambah minimal 1 produk'); return; }
-  orders = orders.concat(items);
+  
+  orders = items;
   const total = orders.reduce((s,i) => s + i.subtotal, 0);
   document.getElementById('av_order').textContent = rupiah(total);
-  toast('✅ Orderan ditambah'); hideForms();
+  
+  const listBox = document.getElementById('av_orderList');
+  if (orders.length > 0) {
+    listBox.innerHTML = '<b>Rincian Order Saat Ini:</b><br>' + orders.map((it, idx) => 
+      `${idx + 1}. ${it.nama} (${it.qty} ${it.satuan} @ ${rupiah(it.harga)}) = <b>${rupiah(it.subtotal)}</b>`
+    ).join('<br>');
+  } else {
+    listBox.innerHTML = '';
+  }
+
+  toast('✅ Orderan diperbarui'); 
+  hideForms();
 }
 async function selesaiKunjungan(){
   if(!currentVisit || !confirm('Kirim laporan ke kantor & WA?')) return;
@@ -494,8 +534,7 @@ async function selesaiKunjungan(){
   toast('⏳ Menyiapkan WhatsApp...');
   setTimeout(() => {
     window.ambilLinkWA = function(res) {
-      // PERBAIKAN: Link Maps dikembalikan ke format yang benar (sama seperti 27nov)
-      let linkMaps = (currentVisit.lat && currentVisit.lng) ? `https://www.google.com/maps?q=${currentVisit.lat},${currentVisit.lng}` : '-';
+      let linkMaps = (currentVisit.lat && currentVisit.lng) ? `https://google.com{currentVisit.lat},${currentVisit.lng}` : '-';
       
       let pesanWA = '*LAPORAN KUNJUNGAN & ORDER*\n' +
                     'Sales : *' + currentVisit.sales + '*\n' +
@@ -522,6 +561,7 @@ async function selesaiKunjungan(){
       document.getElementById('checkinCard').classList.remove('hidden');
       document.getElementById('ci_lokasi').value = '';
       document.getElementById('selfiePreview').classList.add('hidden');
+      document.getElementById('av_orderList').innerHTML = '';
       
       loadJadwalSales();
       window.location.href = linkAppWA;
