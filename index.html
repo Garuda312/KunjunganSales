@@ -59,7 +59,6 @@
     </select>
     <div id="listJadwal" style="margin-top:12px;font-size:13px;color:#666;">Pilih nama sales untuk memuat daftar kunjungan wajib...</div>
   </div>
-
   <div class="card hidden" id="activeVisitCard">
     <h2>🏪 Kunjungan Aktif</h2>
     <div class="info-row"><span>Toko</span><b id="av_toko">-</b></div>
@@ -95,7 +94,7 @@
     </div>
     <label>🕐 Jam Masuk </label>
     <input type="text" id="ci_jam" readonly>
-    <button class="btn-primary" style="padding:20px;font-size:17px;" onclick="checkIn()">✅ SIMPAN CHECK-IN </button>
+    <button class="btn-primary" style="padding:20px;font-size:17px;" onclick="checkIn()">✅ SIMPAN CHECK-IN ✅</button>
   </div>
 
   <div class="card hidden" id="orderCard">
@@ -109,9 +108,8 @@
   </div>
 </div>
 <div class="toast" id="toast"></div>
-
 <script>
-const API_URL = 'https://script.google.com/macros/s/AKfycbyzfSDiAWzg3eKLyj4Ly3dzghracRLKssnHYBiXf8HBBw1R0YpNraa--Eg9qpCtEdctPQ/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbwVi-Y2sOGI0IHxruzabaUwmhJ6EBr8vBeQJlPHbAMj-XBGG6QY7pbgmTXRLQxDYAishA/exec';
 const NOMOR_WA_ADMIN = '6289657160578';
 
 let DAFTAR_TOKO = [], currentVisit = null, selfieData = null, mediaStream = null, gpsData = null, orders = [];
@@ -154,16 +152,20 @@ function loadJadwalSales() {
           const isDone = item.status === 'Selesai';
           const div = document.createElement('div');
           div.className = 'jadwal-item' + (isDone ? ' selesai' : '');
+          const safeToko = item.toko.replace(/'/g, "\\'");
+          const safeFile = (item.fileUrl || '').replace(/'/g, "\\'");
+
           div.innerHTML = `
             <div>
               <div style="font-weight:700;font-size:14px;color:#1a1a1a;">${item.toko}</div>
               <div style="font-size:11px;color:#555;">Jadwal: ${item.tanggal}</div>
               <span class="badge ${isDone ? 'badge-done' : 'badge-wait'}">${isDone ? '✅ Selesai' : '⏳ Wajib Kunjung'}</span>
             </div>
-            <div>
+            <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end;">
               ${isDone 
-                ? (item.fotoUrl && item.fotoUrl !== '-' ? `<a href="${item.fotoUrl}" target="_blank" style="font-size:12px;color:#0a8f4d;font-weight:bold;text-decoration:none;">📸 Lihat Bukti</a>` : `<span style="font-size:12px;color:#0a8f4d;font-weight:bold;">✔ Terkirim</span>`)
-                : `<button class="btn-primary btn-sm" onclick="pilihDariJadwal('${item.toko.replace(/'/g, "\\'")}')">Pilih</button>`}
+                ? `<button class="btn-orange btn-sm" onclick="editOrderSelesai('${safeToko}', '${item.tanggal}', '${safeFile}')">✏️ Edit Order</button>
+                   ${item.fotoUrl && item.fotoUrl !== '-' ? `<a href="${item.fotoUrl}" target="_blank" style="font-size:11px;color:#0a8f4d;font-weight:bold;text-decoration:none;">📸 Lihat Bukti</a>` : ''}`
+                : `<button class="btn-primary btn-sm" onclick="pilihDariJadwal('${safeToko}')">Pilih</button>`}
             </div>
           `;
           box.appendChild(div);
@@ -179,6 +181,64 @@ function loadJadwalSales() {
   const sc = document.createElement('script');
   sc.id = 'jsonp-jadwal';
   sc.src = `${API_URL}?action=jadwal&sales=${encodeURIComponent(sales)}&callback=terimaJadwal&t=${Date.now()}`;
+  document.body.appendChild(sc);
+}
+function editOrderSelesai(namaToko, tanggalJadwal, fileUrl) {
+  const sales = document.getElementById('pilihSales').value;
+  if (!sales) { toast('⚠️ Pilih nama sales'); return; }
+  toast('⏳ Memuat orderan lama ' + namaToko + '...');
+
+  window.terimaOrderLama = function(res) {
+    currentVisit = {
+      isEdit: true,
+      sales: sales,
+      tanggal: tanggalJadwal || todayStr(),
+      toko: namaToko,
+      lokasi: '-',
+      lat: '',
+      lng: '',
+      alamat: '-',
+      jamMasuk: '-',
+      selfie: ''
+    };
+
+    orders = (res && res.result === 'success' && res.items) ? res.items : [];
+
+    document.getElementById('jadwalCard').classList.add('hidden');
+    document.getElementById('checkinCard').classList.add('hidden');
+    document.getElementById('activeVisitCard').classList.add('hidden');
+    document.getElementById('orderCard').classList.remove('hidden');
+
+    document.getElementById('av_toko').textContent = namaToko + ' (Mode Edit)';
+    document.getElementById('av_masuk').textContent = 'Data Tersimpan';
+
+    const total = orders.reduce((s, i) => s + i.subtotal, 0);
+    document.getElementById('av_order').textContent = rupiah(total);
+    const listBox = document.getElementById('av_orderList');
+    if (orders.length > 0) {
+      listBox.innerHTML = '<b>Rincian Order Saat Ini:</b><br>' + orders.map((it, idx) => 
+        `${idx + 1}. ${it.nama} (${it.qty} ${it.satuan} @ ${rupiah(it.harga)}) = <b>${rupiah(it.subtotal)}</b>`
+      ).join('<br>');
+    } else {
+      listBox.innerHTML = '';
+    }
+
+    document.getElementById('productList').innerHTML = '';
+    if (orders.length > 0) {
+      orders.forEach(item => addProductRow(item));
+    } else {
+      addProductRow();
+    }
+    calcTotal();
+    toast('✏️ Silakan ubah orderan ' + namaToko);
+
+    const sc = document.getElementById('jsonp-getorder');
+    if (sc) sc.remove();
+  };
+
+  const sc = document.createElement('script');
+  sc.id = 'jsonp-getorder';
+  sc.src = `${API_URL}?action=getOrder&fileUrl=${encodeURIComponent(fileUrl)}&callback=terimaOrderLama&t=${Date.now()}`;
   document.body.appendChild(sc);
 }
 
@@ -385,6 +445,7 @@ function checkIn(){
   if(!toko){ toast('⚠️ Pilih nama toko'); return; }
   
   currentVisit = { 
+    isEdit: false,
     sales: sales,
     tanggal: todayStr(), 
     toko: toko, 
@@ -487,6 +548,14 @@ async function selesaiKunjungan(){
   
   const totalOrder = orders.reduce((s,i) => s + i.subtotal, 0), jamKeluar = nowStr();
   let teksPesanan = orders.length > 0 ? orders.map((item, idx) => (idx + 1) + '. ' + item.nama + ' | ' + item.qty + ' ' + item.satuan + ' @ ' + rupiah(item.harga) + ' = ' + rupiah(item.subtotal)).join('\n') : '-';
+  const sedangEdit = currentVisit.isEdit;
+  const tokoKirim = currentVisit.toko;
+  const tglKirim = currentVisit.tanggal;
+  const salesKirim = currentVisit.sales;
+  const alamatCadangan = currentVisit.alamat;
+  const latCadangan = currentVisit.lat;
+  const lngCadangan = currentVisit.lng;
+  const jamMasukCadangan = currentVisit.jamMasuk;
 
   toast('⏳ Mengirim data ke Google...');
 
@@ -506,17 +575,18 @@ async function selesaiKunjungan(){
   form.style.display = 'none';
 
   const dataKirim = {
-    sales: currentVisit.sales || '',
-    tanggal: currentVisit.tanggal,
-    toko: currentVisit.toko,
-    jamMasuk: currentVisit.jamMasuk,
+    isEdit: sedangEdit ? 'true' : 'false',
+    sales: salesKirim || '',
+    tanggal: tglKirim,
+    toko: tokoKirim,
+    jamMasuk: jamMasukCadangan,
     jamKeluar: jamKeluar,
     totalOrder: totalOrder.toString(),
     foto: currentVisit.selfie || '',
     pesanan: teksPesanan,
-    lat: currentVisit.lat || '',
-    lng: currentVisit.lng || '',
-    alamat: currentVisit.alamat || '-'
+    lat: latCadangan || '',
+    lng: lngCadangan || '',
+    alamat: alamatCadangan || '-'
   };
 
   for (const key in dataKirim) {
@@ -534,14 +604,17 @@ async function selesaiKunjungan(){
   toast('⏳ Menyiapkan WhatsApp...');
   setTimeout(() => {
     window.ambilLinkWA = function(res) {
-      let linkMaps = (currentVisit.lat && currentVisit.lng) ? `https://google.com{currentVisit.lat},${currentVisit.lng}` : '-';
+      let alamatWA = (res && res.alamat && res.alamat !== '-') ? res.alamat : alamatCadangan;
+      let linkMaps = (res && res.linkMaps && res.linkMaps !== '-') ? res.linkMaps : ((latCadangan && lngCadangan) ? `https://google.com{latCadangan},${lngCadangan}` : '-');
+      let jamMasukWA = (res && res.jamMasuk && res.jamMasuk !== '-') ? res.jamMasuk : jamMasukCadangan;
+      let judulWA = sedangEdit ? '*REVISI LAPORAN KUNJUNGAN & ORDER*' : '*LAPORAN KUNJUNGAN & ORDER*';
       
-      let pesanWA = '*LAPORAN KUNJUNGAN & ORDER*\n' +
-                    'Sales : *' + currentVisit.sales + '*\n' +
-                    'Tanggal : ' + currentVisit.tanggal + '\n' +
-                    'Toko : *' + currentVisit.toko + '*\n' +
-                    'Jam : ' + currentVisit.jamMasuk + ' - ' + jamKeluar + '\n' +
-                    '📍 Alamat : ' + currentVisit.alamat + '\n' +
+      let pesanWA = judulWA + '\n' +
+                    'Sales : *' + salesKirim + '*\n' +
+                    'Tanggal : ' + tglKirim + '\n' +
+                    'Toko : *' + tokoKirim + '*\n' +
+                    'Jam : ' + jamMasukWA + ' - ' + jamKeluar + '\n' +
+                    '📍 Alamat : ' + alamatWA + '\n' +
                     '🗺️ Link GPS : ' + linkMaps + '\n' +
                     '--------------------------\n' +
                     '*ORDERAN:*\n' + teksPesanan + '\n' +
@@ -573,7 +646,7 @@ async function selesaiKunjungan(){
 
     const script = document.createElement('script');
     script.id = 'jsonp-latest';
-    script.src = API_URL + '?action=latest&callback=ambilLinkWA&t=' + Date.now();
+    script.src = `${API_URL}?action=latest&toko=${encodeURIComponent(tokoKirim)}&tanggal=${encodeURIComponent(tglKirim)}&callback=ambilLinkWA&t=${Date.now()}`;
     document.body.appendChild(script);
 
   }, 8000);
