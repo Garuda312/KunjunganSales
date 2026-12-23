@@ -491,7 +491,7 @@ function addProductRow(item = null){
   const div = document.createElement('div');
   div.className = 'product-row';
   const namaVal = item ? item.nama.replace(/"/g, '&quot;') : '';
-  const qtyVal = item ? item.qty : 1;
+  const qtyVal = item ? item.qty : 0;
   const satVal = item ? item.satuan : 'Krg';
   const hargaVal = item ? item.harga : 0;
 
