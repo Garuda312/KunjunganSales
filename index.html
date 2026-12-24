@@ -113,7 +113,7 @@
 </div>
 <div class="toast" id="toast"></div>
 <script>
-const API_URL = 'https://script.google.com/macros/s/AKfycbwn9JFJw1U_xOe1y39Agp24RMx8YRUmBAyHVT8QeokCkG5v3PWn4brfAFpYuGpKPn3d/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbwnxpv-cge3upJMn1IauuZXZLEUdrQLnQx7OlVJEYmazLngFE4PubTRpEFXcAChsLtA/exec';
 const NOMOR_WA_ADMIN = '6289657160578';
 
 let DAFTAR_TOKO = [], JADWAL_CACHE = [], currentVisit = null, selfieData = null, mediaStream = null, gpsData = null, orders = [];
@@ -333,7 +333,11 @@ function loadDaftarToko() {
 }
 function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 3000); }
 function nowStr(){ return new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}); }
-function todayStr(){ return new Date().toISOString().slice(0,10); }
+function todayStr(){ 
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+ 
 function rupiah(n){ return 'Rp ' + (n||0).toLocaleString('id-ID'); }
 
 function hitungJarakMeter(lat1, lon1, lat2, lon2) {
