@@ -698,7 +698,7 @@ async function selesaiKunjungan(){
   setTimeout(() => {
     window.ambilLinkWA = function(res) {
       let alamatWA = (res && res.alamat && res.alamat !== '-') ? res.alamat : alamatCadangan;
-      let linkMaps = (res && res.linkMaps && res.linkMaps !== '-') ? res.linkMaps : ((latCadangan && lngCadangan) ? `https://google.com{latCadangan},${lngCadangan}` : '-');
+      let linkMaps = (res && res.linkMaps && res.linkMaps !== '-') ? res.linkMaps : ((latCadangan && lngCadangan) ? `https://google.com/maps?q=${latCadangan},${lngCadangan}` : '-');
       let jamMasukWA = (res && res.jamMasuk && res.jamMasuk !== '-') ? res.jamMasuk : jamMasukCadangan;
       let judulWA = sedangEdit ? '*REVISI LAPORAN KUNJUNGAN & ORDER*' : '*LAPORAN KUNJUNGAN & ORDER*';
       
