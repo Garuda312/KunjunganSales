@@ -732,7 +732,7 @@ async function selesaiKunjungan(){
         if (res.fileUrl && res.fileUrl !== '-') pesanWA += '\n📄 *File Order (.txt):*\n' + res.fileUrl + '\n';
       }
       
-      const linkAppWA = 'whatsapp://send?phone=' + NOMOR_WA_ADMIN + '&text=' + encodeURIComponent(pesanWA);
+      const linkAppWA1 = 'whatsapp://send?phone=' + NOMOR_WA_ADMIN + '&text=' + encodeURIComponent(pesanWA);
       const linkAppWA = 'whatsapp://send?text=' + encodeURIComponent(pesanWA);
 
       currentVisit = null; orders = [];
