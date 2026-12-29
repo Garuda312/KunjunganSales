@@ -17,6 +17,7 @@
   input, select { width:100%; padding:12px; border:1.5px solid #ddd; border-radius:10px; font-size:15px; background:#fafafa; }
   button { width:100%; padding:14px; border:none; border-radius:10px; font-size:15px; font-weight:700; cursor:pointer; margin-top:10px; }
   .btn-primary { background:linear-gradient(135deg,#1e6fdb,#0d47a1); color:#fff; }
+  .btn-blue { background:#0288d1; color:#fff; }
   .btn-green { background:#0a8f4d; color:#fff; }
   .btn-red { background:#c0392b; color:#fff; }
   .btn-gray { background:#eee; color:#333; }
@@ -37,6 +38,9 @@
   .badge { font-size:11px; padding:3px 8px; border-radius:20px; font-weight:700; display:inline-block; margin-top:4px; }
   .badge-wait { background:#fff3cd; color:#856404; }
   .badge-done { background:#d4edda; color:#155724; }
+  .tagihan-row { display:grid; grid-template-columns:1fr 1.4fr; gap:10px; align-items:center; margin-bottom:10px; }
+  .tagihan-label { background:#fafafa; border:1.5px solid #e0e6ed; border-radius:10px; padding:12px; font-weight:700; font-size:15px; text-align:center; color:#222; }
+  .tagihan-input { text-align:right; font-weight:700; font-size:16px; background:#fff; }
   .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#333; color:#fff; padding:12px 20px; border-radius:30px; font-size:14px; z-index:999; opacity:0; transition:.3s; pointer-events:none; max-width:90%; text-align:center; }
   .toast.show { opacity:1; bottom:30px; }
 </style>
@@ -48,12 +52,10 @@
 <meta name="theme-color" content="#0d47a1">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-
 </head>
 <body>
 <div class="header"><h1>📱 Laporan Sales</h1><small id="headerSub"></small></div>
 <div class="container">
-
   <div class="card" id="jadwalCard">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
       <h2 style="margin:0;">📋 Kunjungan Wajib Saya 📋</h2>
@@ -76,12 +78,16 @@
     <div class="info-row"><span>Durasi</span><b id="av_durasi">-</b></div>
     <div class="info-row"><span>Total Order</span><b id="av_order">Rp 0</b></div>
     <div id="av_orderList" style="font-size:12px;color:#444;margin-top:8px;line-height:1.5;"></div>
+    
+    <div class="info-row" style="margin-top:6px;"><span>Total Tagihan</span><b id="av_tagihan" style="color:#0288d1;">Rp 0</b></div>
+    <div id="av_tagihanList" style="font-size:12px;color:#444;margin-top:6px;line-height:1.5;"></div>
+
     <div class="divider"></div>
     <button class="btn-green" id="btnOrderAction" onclick="showOrderForm()">🛒 Input / Edit Orderan</button>
+    <button class="btn-blue" id="btnTagihanAction" onclick="showTagihanForm()">💵 Tagihan</button>
     <button class="btn-red" onclick="selesaiKunjungan()" style="margin-top:12px;">✅ SELESAI & KIRIM KE KANTOR</button>
     <button class="btn-gray" onclick="batalKunjungan()" style="margin-top:10px;">⬅ Kembali (Tanpa Kirim WA)</button>
   </div>
-
   <div class="card" id="checkinCard">
     <h2>🟢 Check-in Kunjungan Toko</h2>
     <label>🔍 Cari Nama Customer / Toko</label>
@@ -119,14 +125,55 @@
     <button class="btn-green" onclick="saveOrder()">💾 Simpan Perubahan Order</button>
     <button class="btn-gray" onclick="hideForms()">⬅ Batal & Kembali</button>
   </div>
+
+  <div class="card hidden" id="tagihanCard">
+    <h2>💵 Input / Edit Tagihan</h2>
+    <div style="padding:0 8px;">
+      <div class="tagihan-row">
+        <div class="tagihan-label">Tunai</div>
+        <input type="text" inputmode="numeric" id="tg_tunai" class="tagihan-input" placeholder="0" oninput="formatInputTagihan(this)">
+      </div>
+      <div class="tagihan-row">
+        <div class="tagihan-label">Transfer</div>
+        <input type="text" inputmode="numeric" id="tg_transfer" class="tagihan-input" placeholder="0" oninput="formatInputTagihan(this)">
+      </div>
+      <div class="tagihan-row">
+        <div class="tagihan-label">Giro</div>
+        <input type="text" inputmode="numeric" id="tg_giro" class="tagihan-input" placeholder="0" oninput="formatInputTagihan(this)">
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="info-row" style="font-size:16px;padding:10px 8px;">
+      <b>Total Bayar</b>
+      <b id="tagihanTotal">0</b>
+    </div>
+
+    <label>📷 | Foto Pembayaran</label>
+    <button class="btn-gray" onclick="openCameraTagihan()" id="btnOpenCamTagihan">📷 Buka Kamera</button>
+    <video id="videoTagihan" autoplay playsinline class="hidden"></video>
+    <canvas id="canvasTagihan" class="hidden"></canvas>
+    <img id="tagihanPreview" class="photo-preview hidden">
+    <div id="camControlsTagihan" class="hidden">
+      <div class="btn-row">
+        <button class="btn-green" onclick="capturePhotoTagihan()">📸 Ambil Foto Bukti</button>
+        <button class="btn-red" onclick="closeCameraTagihan()">✖ Batal</button>
+      </div>
+    </div>
+
+    <button class="btn-green" onclick="saveTagihan()" style="margin-top:16px;">💾 Simpan Pembayaran</button>
+    <button class="btn-gray" onclick="hideForms()">⬅ Batal & Kembali</button>
+  </div>
+
 </div>
 <div class="toast" id="toast"></div>
 <script>
-const API_URL = 'https://script.google.com/macros/s/AKfycbyZ4MpV0qyfmpQQr3cVKRK-JdvWcyDrrBz9yk_dCOcDcb5tTwnm6vPgnTKnUNCHSvb5/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbz_O_oxm4B_EopP0hE4LXEmrJ2xnEEY-8cFWBD8oeVAvO2ObZ01iYEfsnITsC44cMjw/exec';
 const NOMOR_WA_ADMIN = '6289657160578';
 
 let DAFTAR_TOKO = [], JADWAL_CACHE = [], currentVisit = null, selfieData = null, mediaStream = null, gpsData = null, orders = [];
 let latData = '', lngData = '', alamatData = '-';
+let tagihanData = { tunai: 0, transfer: 0, giro: 0, total: 0, foto: '' };
+let mediaStreamTagihan = null, tempFotoTagihan = '';
 
 window.onload = async function() {
   document.getElementById('ci_jam').value = nowStr();
@@ -198,6 +245,7 @@ function loadJadwalSales() {
   sc.src = `${API_URL}?action=jadwal&sales=${encodeURIComponent(sales)}&callback=terimaJadwal&t=${Date.now()}`;
   document.body.appendChild(sc);
 }
+
 function editOrderSelesai(namaToko, tanggalJadwal, fileUrl) {
   const sales = document.getElementById('pilihSales').value;
   if (!sales) { toast('⚠️ Pilih nama sales'); return; }
@@ -218,6 +266,7 @@ function editOrderSelesai(namaToko, tanggalJadwal, fileUrl) {
     };
 
     orders = (res && res.result === 'success' && res.items) ? res.items : [];
+    tagihanData = { tunai: 0, transfer: 0, giro: 0, total: 0, foto: '' };
 
     document.getElementById('jadwalCard').classList.add('hidden');
     document.getElementById('checkinCard').classList.add('hidden');
@@ -228,6 +277,7 @@ function editOrderSelesai(namaToko, tanggalJadwal, fileUrl) {
     document.getElementById('av_masuk').textContent = 'Data Tersimpan';
 
     renderRingkasanOrder();
+    renderRingkasanTagihan();
 
     document.getElementById('productList').innerHTML = '';
     if (orders.length > 0) {
@@ -247,7 +297,6 @@ function editOrderSelesai(namaToko, tanggalJadwal, fileUrl) {
   sc.src = `${API_URL}?action=getOrder&fileUrl=${encodeURIComponent(fileUrl)}&callback=terimaOrderLama&t=${Date.now()}`;
   document.body.appendChild(sc);
 }
-
 function pilihDariJadwal(namaToko) {
   document.getElementById('search_toko').value = '';
   renderOpsiToko('');
@@ -340,14 +389,16 @@ function loadDaftarToko() {
   script.src = API_URL + '?callback=terimaDataToko&t=' + new Date().getTime();
   document.body.appendChild(script);
 }
+
 function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 3000); }
 function nowStr(){ return new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}); }
 function todayStr(){ 
   const d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
- 
 function rupiah(n){ return 'Rp ' + (n||0).toLocaleString('id-ID'); }
+function formatRibuan(n){ return (n||0).toLocaleString('id-ID'); }
+function parseAngka(str){ return parseInt((str||'').toString().replace(/\D/g, ''), 10) || 0; }
 
 function hitungJarakMeter(lat1, lon1, lat2, lon2) {
   const R = 6371e3, dLat = (lat2 - lat1) * Math.PI / 180, dLon = (lon2 - lon1) * Math.PI / 180;
@@ -503,7 +554,10 @@ function checkIn(){
     selfie: selfieData || '',
     prevFileUrl: jadwalAda ? jadwalAda.fileUrl : ''
   };
-  orders = []; selfieData = null; latData = ''; lngData = ''; alamatData = '-';
+  orders = []; 
+  tagihanData = { tunai: 0, transfer: 0, giro: 0, total: 0, foto: '' };
+  selfieData = null; latData = ''; lngData = ''; alamatData = '-';
+  
   document.getElementById('jadwalCard').classList.add('hidden');
   document.getElementById('checkinCard').classList.add('hidden');
   document.getElementById('activeVisitCard').classList.remove('hidden');
@@ -511,6 +565,8 @@ function checkIn(){
   document.getElementById('av_masuk').textContent = currentVisit.jamMasuk;
   document.getElementById('av_order').textContent = 'Rp 0';
   document.getElementById('av_orderList').innerHTML = '';
+  document.getElementById('av_tagihan').textContent = 'Rp 0';
+  document.getElementById('av_tagihanList').innerHTML = '';
   document.getElementById('ci_lokasi').value = '';
   document.getElementById('selfiePreview').classList.add('hidden');
   toast('✅ Check-in berhasil');
@@ -536,13 +592,17 @@ function checkIn(){
 function batalKunjungan() {
   if (!confirm('Kembali ke menu utama tanpa mengirim laporan & WA?')) return;
   closeCamera();
+  closeCameraTagihan();
   currentVisit = null;
   orders = [];
+  tagihanData = { tunai: 0, transfer: 0, giro: 0, total: 0, foto: '' };
   document.getElementById('activeVisitCard').classList.add('hidden');
   document.getElementById('orderCard').classList.add('hidden');
+  document.getElementById('tagihanCard').classList.add('hidden');
   document.getElementById('jadwalCard').classList.remove('hidden');
   document.getElementById('checkinCard').classList.remove('hidden');
   document.getElementById('av_orderList').innerHTML = '';
+  document.getElementById('av_tagihanList').innerHTML = '';
   toast('↩ Kembali ke daftar kunjungan');
 }
 
@@ -573,7 +633,9 @@ function showOrderForm(){
 }
 
 function hideForms(){
+  closeCameraTagihan();
   document.getElementById('orderCard').classList.add('hidden');
+  document.getElementById('tagihanCard').classList.add('hidden');
   document.getElementById('activeVisitCard').classList.remove('hidden');
 }
 
@@ -622,6 +684,142 @@ function saveOrder(){
   toast('✅ Orderan diperbarui'); 
   hideForms();
 }
+function showTagihanForm() {
+  document.getElementById('tagihanCard').classList.remove('hidden');
+  document.getElementById('activeVisitCard').classList.add('hidden');
+  
+  document.getElementById('tg_tunai').value = tagihanData.tunai ? formatRibuan(tagihanData.tunai) : '';
+  document.getElementById('tg_transfer').value = tagihanData.transfer ? formatRibuan(tagihanData.transfer) : '';
+  document.getElementById('tg_giro').value = tagihanData.giro ? formatRibuan(tagihanData.giro) : '';
+  calcTagihanTotal();
+
+  tempFotoTagihan = tagihanData.foto || '';
+  const prev = document.getElementById('tagihanPreview');
+  if (tempFotoTagihan) {
+    prev.src = tempFotoTagihan;
+    prev.classList.remove('hidden');
+  } else {
+    prev.classList.add('hidden');
+  }
+}
+
+function formatInputTagihan(el) {
+  const num = parseAngka(el.value);
+  el.value = num > 0 ? formatRibuan(num) : '';
+  calcTagihanTotal();
+}
+
+function calcTagihanTotal() {
+  const tunai = parseAngka(document.getElementById('tg_tunai').value);
+  const transfer = parseAngka(document.getElementById('tg_transfer').value);
+  const giro = parseAngka(document.getElementById('tg_giro').value);
+  const total = tunai + transfer + giro;
+  document.getElementById('tagihanTotal').textContent = formatRibuan(total);
+}
+
+async function openCameraTagihan() {
+  try {
+    mediaStreamTagihan = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    const v = document.getElementById('videoTagihan');
+    v.srcObject = mediaStreamTagihan;
+    v.classList.remove('hidden');
+    document.getElementById('camControlsTagihan').classList.remove('hidden');
+    document.getElementById('btnOpenCamTagihan').classList.add('hidden');
+    document.getElementById('tagihanPreview').classList.add('hidden');
+  } catch (e) {
+    toast('❌ Kamera error: ' + e.message);
+  }
+}
+
+function capturePhotoTagihan() {
+  const v = document.getElementById('videoTagihan');
+  const c = document.getElementById('canvasTagihan');
+  const ctx = c.getContext('2d');
+
+  const MAX_WIDTH = 600;
+  const scale = Math.min(1, MAX_WIDTH / (v.videoWidth || 720));
+  c.width = (v.videoWidth || 720) * scale;
+  c.height = (v.videoHeight || 960) * scale;
+
+  ctx.drawImage(v, 0, 0, c.width, c.height);
+
+  const boxHeight = 85;
+  ctx.fillStyle = 'rgba(0,0,0,0.75)';
+  ctx.fillRect(0, c.height - boxHeight, c.width, boxHeight);
+  ctx.fillStyle = '#0288d1';
+  ctx.fillRect(10, c.height - boxHeight + 10, 4, boxHeight - 20);
+
+  const namaToko = currentVisit ? currentVisit.toko : '-';
+  const tgl = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
+  const totalBayar = document.getElementById('tagihanTotal').textContent;
+  const startX = 22;
+  let y = c.height - boxHeight + 26;
+
+  ctx.fillStyle = '#4fc3f7';
+  ctx.font = 'bold 15px sans-serif';
+  ctx.fillText('💵 BUKTI TAGIHAN - ' + namaToko.toUpperCase(), startX, y);
+
+  y += 20;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.fillText(tgl + ' • ' + nowStr() + ' WIB', startX, y);
+
+  y += 18;
+  ctx.fillStyle = '#A5D6A7';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.fillText('Total Bayar: Rp ' + totalBayar, startX, y);
+
+  tempFotoTagihan = c.toDataURL('image/jpeg', 0.45);
+  const p = document.getElementById('tagihanPreview');
+  p.src = tempFotoTagihan;
+  p.classList.remove('hidden');
+  closeCameraTagihan();
+  toast('📸 Foto bukti pembayaran siap');
+}
+
+function closeCameraTagihan() {
+  if (mediaStreamTagihan) {
+    mediaStreamTagihan.getTracks().forEach(t => t.stop());
+    mediaStreamTagihan = null;
+  }
+  document.getElementById('videoTagihan').classList.add('hidden');
+  document.getElementById('camControlsTagihan').classList.add('hidden');
+  document.getElementById('btnOpenCamTagihan').classList.remove('hidden');
+}
+
+function saveTagihan() {
+  const tunai = parseAngka(document.getElementById('tg_tunai').value);
+  const transfer = parseAngka(document.getElementById('tg_transfer').value);
+  const giro = parseAngka(document.getElementById('tg_giro').value);
+  const total = tunai + transfer + giro;
+
+  tagihanData = {
+    tunai: tunai,
+    transfer: transfer,
+    giro: giro,
+    total: total,
+    foto: tempFotoTagihan
+  };
+
+  renderRingkasanTagihan();
+  toast('✅ Pembayaran disimpan');
+  hideForms();
+}
+
+function renderRingkasanTagihan() {
+  document.getElementById('av_tagihan').textContent = rupiah(tagihanData.total);
+  const box = document.getElementById('av_tagihanList');
+  if (tagihanData.total > 0 || tagihanData.foto) {
+    let rincian = [];
+    if (tagihanData.tunai > 0) rincian.push(`Tunai: <b>${rupiah(tagihanData.tunai)}</b>`);
+    if (tagihanData.transfer > 0) rincian.push(`Transfer: <b>${rupiah(tagihanData.transfer)}</b>`);
+    if (tagihanData.giro > 0) rincian.push(`Giro: <b>${rupiah(tagihanData.giro)}</b>`);
+    if (tagihanData.foto) rincian.push(`📸 <i>Foto bukti terlampir</i>`);
+    box.innerHTML = '<b>Rincian Tagihan:</b><br>' + rincian.join(' | ');
+  } else {
+    box.innerHTML = '';
+  }
+}
 function fetchOrderSebelumnya(fileUrl) {
   return new Promise((resolve) => {
     if (!fileUrl || fileUrl === '-') { resolve([]); return; }
@@ -654,6 +852,7 @@ async function selesaiKunjungan(){
 
   const totalOrder = daftarFinalOrder.reduce((s,i) => s + i.subtotal, 0), jamKeluar = nowStr();
   let teksPesanan = daftarFinalOrder.length > 0 ? daftarFinalOrder.map((item, idx) => (idx + 1) + '. ' + item.nama + ' | ' + item.qty + ' ' + item.satuan + ' @ ' + rupiah(item.harga) + ' = ' + rupiah(item.subtotal)).join('\n') : '-';
+  
   const sedangEdit = currentVisit.isEdit;
   const tokoKirim = currentVisit.toko;
   const tglKirim = currentVisit.tanggal;
@@ -662,6 +861,12 @@ async function selesaiKunjungan(){
   const latCadangan = currentVisit.lat;
   const lngCadangan = currentVisit.lng;
   const jamMasukCadangan = currentVisit.jamMasuk;
+
+  const tgTunai = tagihanData.tunai || 0;
+  const tgTransfer = tagihanData.transfer || 0;
+  const tgGiro = tagihanData.giro || 0;
+  const tgTotal = tagihanData.total || 0;
+  const tgFoto = tagihanData.foto || '';
 
   toast('⏳ Mengirim data ke Google...');
 
@@ -692,7 +897,12 @@ async function selesaiKunjungan(){
     pesanan: teksPesanan,
     lat: latCadangan || '',
     lng: lngCadangan || '',
-    alamat: alamatCadangan || '-'
+    alamat: alamatCadangan || '-',
+    tunai: tgTunai.toString(),
+    transfer: tgTransfer.toString(),
+    giro: tgGiro.toString(),
+    totalTagihan: tgTotal.toString(),
+    fotoTagihan: tgFoto
   };
 
   for (const key in dataKirim) {
@@ -711,7 +921,7 @@ async function selesaiKunjungan(){
   setTimeout(() => {
     window.ambilLinkWA = function(res) {
       let alamatWA = (res && res.alamat && res.alamat !== '-') ? res.alamat : alamatCadangan;
-      let linkMaps = (res && res.linkMaps && res.linkMaps !== '-') ? res.linkMaps : ((latCadangan && lngCadangan) ? `https://google.com/maps?q=${latCadangan},${lngCadangan}` : '-');
+      let linkMaps = (res && res.linkMaps && res.linkMaps !== '-') ? res.linkMaps : ((latCadangan && lngCadangan) ? `https://google.com{latCadangan},${lngCadangan}` : '-');
       let jamMasukWA = (res && res.jamMasuk && res.jamMasuk !== '-') ? res.jamMasuk : jamMasukCadangan;
       let judulWA = sedangEdit ? '*REVISI LAPORAN KUNJUNGAN & ORDER*' : '*LAPORAN KUNJUNGAN & ORDER*';
       
@@ -725,17 +935,28 @@ async function selesaiKunjungan(){
                     '--------------------------\n' +
                     '*ORDERAN:*\n' + teksPesanan + '\n' +
                     '--------------------------\n' +
-                    '*Total : ' + rupiah(totalOrder) + '*\n';
+                    '*Total Order : ' + rupiah(totalOrder) + '*\n';
+
+      if (tgTotal > 0 || (res && res.fotoTagihanUrl && res.fotoTagihanUrl !== '-')) {
+        pesanWA += '--------------------------\n' +
+                   '*TAGIHAN / PEMBAYARAN:*\n' +
+                   'Tunai : ' + rupiah(tgTunai) + '\n' +
+                   'Transfer : ' + rupiah(tgTransfer) + '\n' +
+                   'Giro : ' + rupiah(tgGiro) + '\n' +
+                   '*Total Bayar : ' + rupiah(tgTotal) + '*\n';
+      }
 
       if (res && res.result === 'success') {
         if (res.fotoUrl && res.fotoUrl !== '-') pesanWA += '\n📸 *Foto Selfie:*\n' + res.fotoUrl + '\n';
+        if (res.fotoTagihanUrl && res.fotoTagihanUrl !== '-') pesanWA += '\n🧾 *Foto Bukti Tagihan:*\n' + res.fotoTagihanUrl + '\n';
         if (res.fileUrl && res.fileUrl !== '-') pesanWA += '\n📄 *File Order (.txt):*\n' + res.fileUrl + '\n';
       }
       
       const linkAppWA1 = 'whatsapp://send?phone=' + NOMOR_WA_ADMIN + '&text=' + encodeURIComponent(pesanWA);
       const linkAppWA = 'whatsapp://send?text=' + encodeURIComponent(pesanWA);
-
+     
       currentVisit = null; orders = [];
+      tagihanData = { tunai: 0, transfer: 0, giro: 0, total: 0, foto: '' };
       document.getElementById('activeVisitCard').classList.add('hidden');
       document.getElementById('jadwalCard').classList.remove('hidden');
       document.getElementById('checkinCard').classList.remove('hidden');
@@ -743,6 +964,7 @@ async function selesaiKunjungan(){
       document.getElementById('search_toko').value = '';
       document.getElementById('selfiePreview').classList.add('hidden');
       document.getElementById('av_orderList').innerHTML = '';
+      document.getElementById('av_tagihanList').innerHTML = '';
       
       loadJadwalSales();
       window.location.href = linkAppWA;
